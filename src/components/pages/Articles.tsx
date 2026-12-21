@@ -48,7 +48,7 @@ const articles: ArticleEntry[] = [
         id: 'code-signing',
         title: 'How to Code Sign, Step by Step',
         date: '16 Sep 2026',
-        excerpt: 'A practical, hands-on walkthrough of digital signing on Linux — from hashing a file, to generating an RSA-4096 signing key pair, to verifying the signature on the receiver side.',
+        excerpt: 'Encryption and code signing, step by step — hashing, RSA-4096 and GPG key pairs on Linux, private-key protection, a signing diagram, and an interactive tamper demo. Updated Dec 2026.',
         featured: false,
         technical: true,
         externalUrl: '/code-signing/'

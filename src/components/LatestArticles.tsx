@@ -71,7 +71,7 @@ export const LatestArticles: React.FC = () => {
                                 title: "How to Code Sign, Step by Step",
                                 date: "16 Sep 2026",
                                 link: "/code-signing/",
-                                excerpt: "A practical, hands-on walkthrough of digital signing on Linux — hashing, key generation, signing, and verification.",
+                                excerpt: "Encryption and code signing, step by step — hashing, GPG commands, private-key protection, diagram, and a tamper demo.",
                                 technical: true,
                                 external: true
                             },
