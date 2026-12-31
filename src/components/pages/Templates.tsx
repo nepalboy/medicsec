@@ -1,6 +1,8 @@
 import React from 'react';
 import { LayoutTemplate, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { worksheetTemplates, estarTemplates } from '../../data/content';
+
 
 export const Templates: React.FC = () => {
     return (
@@ -14,10 +16,7 @@ export const Templates: React.FC = () => {
                 </div>
 
                 <div className="grid gap-6 max-w-4xl mx-auto">
-                    {[
-                        { title: "Worksheet A: Cyber Risk Assessment", link: "/templates/worksheet-a", active: true },
-                        { title: "Worksheet B: Cyber Incident Response", link: "/templates/worksheet-b", active: true }
-                    ].map((template, index) => (
+                    {worksheetTemplates.map((template, index) => (
                         <div key={index} className="flex items-center justify-between bg-slate-50 p-6 rounded-xl border border-slate-200 hover:border-blue-300 transition-colors">
                             <div className="flex items-center gap-4">
                                 <LayoutTemplate className="text-pink-500" />
@@ -41,21 +40,7 @@ export const Templates: React.FC = () => {
                 </div>
 
                 <div className="grid gap-6 max-w-4xl mx-auto">
-                    {[
-                        { title: "Cybersecurity Risk Management Plan", link: "/templates/risk-management-plan" },
-                        { title: "Threat Model (STRIDE)", link: "/templates/threat-model" },
-                        { title: "Cybersecurity Risk Assessment", link: "/templates/risk-assessment" },
-                        { title: "Software Bill of Materials (SBOM) Generation Guide", link: "/templates/sbom-guide" },
-                        { title: "Vulnerability Assessment & Software Support", link: "/templates/vulnerability-assessment" },
-                        { title: "Security Assessment of Unresolved Anomalies", link: "/templates/unresolved-anomalies" },
-                        { title: "Cybersecurity Traceability Matrix", link: "/templates/traceability-matrix" },
-                        { title: "Cybersecurity Measures & Metrics", link: "/templates/security-metrics" },
-                        { title: "Security Architecture Views", link: "/templates/architecture-views" },
-                        { title: "Security Requirements & Controls", link: "/templates/security-requirements" },
-                        { title: "Cybersecurity Testing Report", link: "/templates/testing-report" },
-                        { title: "Cybersecurity Labeling", link: "/templates/labeling" },
-                        { title: "Cybersecurity Management Plan", link: "/templates/management-plan" }
-                    ].map((template, index) => (
+                    {estarTemplates.map((template, index) => (
                         <div key={index} className="flex items-center justify-between bg-slate-50 p-6 rounded-xl border border-slate-200 hover:border-blue-300 transition-colors">
                             <div className="flex items-center gap-4">
                                 <LayoutTemplate className="text-pink-500" />

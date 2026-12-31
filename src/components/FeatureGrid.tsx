@@ -16,7 +16,8 @@ interface Feature {
     articleLabel: string;
 }
 
-const features: Feature[] = [
+// eslint-disable-next-line react-refresh/only-export-components -- shared with SiteSearch index
+export const features: Feature[] = [
     {
         icon: Brain,
         title: 'Medical AI Security',

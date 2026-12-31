@@ -2,6 +2,7 @@ import React from 'react';
 import { Menu, X, Github, Linkedin, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Logo } from './Logo';
+import { SiteSearch } from './SiteSearch';
 
 interface LayoutProps {
     children: React.ReactNode;
@@ -21,6 +22,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                             <Link to="/" className="font-bold text-2xl tracking-tight text-white">MedicSec</Link>
                         </div>
 
+                        <SiteSearch className="hidden lg:block flex-1 max-w-md mx-6" />
+
                         {/* Desktop Menu */}
                         <div className="hidden md:flex items-center space-x-8">
                             <Link to="/" className="text-blue-100 hover:text-white font-medium transition-colors">Home</Link>
@@ -39,6 +42,10 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                             </button>
                         </div>
                     </div>
+                </div>
+
+                <div className="lg:hidden px-4 pb-3">
+                    <SiteSearch />
                 </div>
 
                 {/* Mobile Menu */}
