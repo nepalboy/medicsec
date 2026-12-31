@@ -265,7 +265,7 @@ export const SiteSearch: React.FC<{ className?: string }> = ({ className = '' })
     );
 
     return (
-        <div ref={rootRef} className={`relative ${className}`}>
+        <div ref={rootRef} className={`relative self-center ${className}`}>
             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
                 ref={inputRef}
