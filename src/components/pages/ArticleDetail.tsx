@@ -30,6 +30,7 @@ const articleData: Record<string, ArticleContent> = {
                 <p>That black bar is deliberate. A key is a password. It lives in an environment variable or a secrets store, never in code, never in an article, never in a screenshot.</p>
                 <h3 className="text-2xl font-bold mt-8 mb-4">What I built: Ask Everest</h3>
                 <p>A visitor to nepaliboy.com or medicsec.com clicks the purple Ask Everest badge, asks a question in plain English, and gets an AI answer on top with ranked links to the exact pages below it. No search bar. The agent brain is a Cloudflare Worker calling Google's Gemini model (<code className="bg-slate-100 px-1 rounded text-sm">gemini-3.5-flash-lite</code>, free tier); the facts come from a JSON index of my own site content, rebuilt daily by GitHub Actions. Total running cost: $0.</p>
+                <p>To be precise: Ask Everest is one agent serving two sites — one Worker, one model, two indexes and two personas, with deterministic retrieval as scaffolding. The multi-agent system in this story is the stock experiment at the end: Agent 1 fetches prices, Agent 2 predicts, and an orchestrator coordinates them through files.</p>
                 <h3 className="text-2xl font-bold mt-8 mb-4">Architecture</h3>
                 <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto text-sm leading-relaxed my-4">{`Visitor on nepaliboy.com / medicsec.com
         │  clicks Ask Everest badge, types a question
