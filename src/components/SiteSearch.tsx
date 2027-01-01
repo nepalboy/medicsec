@@ -350,7 +350,7 @@ export const SiteSearch: React.FC<{ className?: string }> = ({ className = '' })
                             <ul className="mt-2">
                                 {aiResults.map((item) => (
                                     <li key={item.url}>
-                                        <a href={item.url} className="block py-2 border-t border-slate-200">
+                                        <a href={item.url} onClick={() => setIsOpen(false)} className="block py-2 border-t border-slate-200">
                                             <span className="block font-semibold text-blue-700 underline underline-offset-2">{item.title} ↗</span>
                                             <span className="block text-sm text-slate-600 mt-0.5 line-clamp-2">{item.description}</span>
                                         </a>
