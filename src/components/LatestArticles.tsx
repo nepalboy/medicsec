@@ -50,6 +50,13 @@ export const LatestArticles: React.FC = () => {
                     <div className="space-y-8">
                         {[
                             {
+                                title: "How I Designed My First Multi-Agent System",
+                                date: "01 Jan 2027",
+                                link: "/articles/how-i-designed-my-first-multi-agent-system",
+                                excerpt: "From a 2015 IBM multiagent framework to building Ask Everest in one day: a grounded Cloudflare Worker + Gemini agent serving two websites, with agent RBAC and least-privilege controls.",
+                                technical: true
+                            },
+                            {
                                 title: "In Pursuit of the Most Beautiful Conference Venue: Cyber Patient Safety Symposium (CPSS) 2026",
                                 date: "29 Oct 2026",
                                 link: "/articles/cpss-2026",

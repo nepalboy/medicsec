@@ -25,6 +25,15 @@ export interface ArticleEntry {
 
 export const articles: ArticleEntry[] = [
     {
+        id: 'how-i-designed-my-first-multi-agent-system',
+        title: 'How I Designed My First Multi-Agent System',
+        date: '01 Jan 2027',
+        excerpt: 'In 2015 I proposed a multiagent security framework for IoT on IBM\'s Big Data Hub. On the last day of 2026 I built Ask Everest — a grounded search-and-answer agent on Cloudflare Workers + Gemini serving nepaliboy.com and medicsec.com — plus a brief two-agent stock system. Architecture, failures, and agent security controls, keys blacked out.',
+        featured: true,
+        technical: true,
+        tags: ['multi-agent systems', 'LLM agents', 'Gemini', 'Cloudflare Workers', 'agent security', 'RBAC']
+    },
+    {
         id: 'homomorphic-encryption-python',
         title: 'Homomorphic Encryption in Python: Compute on Encrypted Medical Data',
         date: '24 Dec 2026',

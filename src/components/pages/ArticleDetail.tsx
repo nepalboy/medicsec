@@ -11,6 +11,116 @@ interface ArticleContent {
 }
 
 const articleData: Record<string, ArticleContent> = {
+    'how-i-designed-my-first-multi-agent-system': {
+        title: 'How I Designed My First Multi-Agent System',
+        date: '01 Jan 2027',
+        author: 'Ravi Dhungel',
+        content: (
+            <>
+                <p className="text-sm text-slate-500 mb-6"><strong>By Ravi Dhungel — December 31, 2026</strong></p>
+                <p className="lead text-xl text-slate-600 mb-8">In 2015, I published an article on IBM's Big Data Hub: <a href="http://web.archive.org/web/20151025143006/http://www.ibmbigdatahub.com:80/blog/designing-secure-and-scalable-internet-things-ecosystem-using-multiagent-systems" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 underline">"Designing a secure and scalable Internet of Things ecosystem using multiagent systems"</a>. My argument then was that as IoT security scale and complexity grow, multi-agent systems — including defensive "blue" agents and offensive "red" agents — could help security teams address that scale. I proposed the conceptual framework. I did not build it. The models and tooling to build it cheaply did not exist for an individual engineer.</p>
+                <p>Looking back, that 2015 analysis got the direction right. The core insight still holds: one monolithic defender cannot match a distributed, always-changing attack surface, so you divide the problem among specialized agents — blue agents that monitor and defend, red agents that probe your own systems first — each with a bounded role and clear trust boundaries. What it could not foresee was how agents would be created. In 2015, an "agent" meant hand-written rules and state machines; building one was a research project. A decade later, a language model supplies the reasoning, tool use supplies the hands, cheap inference supplies the scale, and a small orchestrator supplies coordination. Creating multi-agents is no longer programming every decision — it is designing roles, tools, permissions, and grounding so the model decides well inside boundaries you control.</p>
+                <p>A decade later, the tooling exists. On the last day of 2026 I built Ask Everest, a live search-and-answer agent serving nepaliboy.com and medicsec.com, and — briefly at the end — a two-agent stock system on an old ThinkPad.</p>
+                <p>One rule before we start:</p>
+                <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto text-sm leading-relaxed my-4">{`export GEMINI_API_KEY=██████████`}</pre>
+                <p>That black bar is deliberate. A key is a password. It lives in an environment variable or a secrets store, never in code, never in an article, never in a screenshot.</p>
+                <h3 className="text-2xl font-bold mt-8 mb-4">What I built: Ask Everest</h3>
+                <p>A visitor to nepaliboy.com or medicsec.com clicks the purple Ask Everest badge, asks a question in plain English, and gets an AI answer on top with ranked links to the exact pages below it. No search bar. The agent brain is a Cloudflare Worker calling Google's Gemini model (<code className="bg-slate-100 px-1 rounded text-sm">gemini-3.5-flash-lite</code>, free tier); the facts come from a JSON index of my own site content, rebuilt daily by GitHub Actions. Total running cost: $0.</p>
+                <h3 className="text-2xl font-bold mt-8 mb-4">Architecture</h3>
+                <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto text-sm leading-relaxed my-4">{`Visitor on nepaliboy.com / medicsec.com
+        │  clicks Ask Everest badge, types a question
+        ▼
+React panel (SiteSearch component, in each site's repo)
+        │  POST /ask  {"question": "...", "site": "nepaliboy" | "medicsec"}
+        ▼
+Cloudflare Worker  site-agent.ravi-dhungel.workers.dev
+        │  1. keyword-scores the question against a JSON index
+        │     (index.json / index-medicsec.json, cached 10 minutes)
+        │  2. sends top 6 matches + question to Gemini
+        │  3. Gemini answers ONLY from that content, citing [1] [2]
+        ▼
+{ answer, results: [{title, description, url}] }
+        │
+        ▼
+Panel shows: AI answer on top, ranked blue underlined links below,
+primer questions, deterministic search results underneath`}</pre>
+                <p>The key decision: <strong>retrieval first, generation second.</strong> Deterministic keyword search finds matched pages; the model may answer only from them, with citations, admitting gaps. That keeps a small, cheap model honest — visitors ask "which mountains has Ravi climbed?" in their own words and get a direct answer plus source links.</p>
+                <h3 className="text-2xl font-bold mt-8 mb-4">The index: the agent's memory</h3>
+                <p>Index scripts live in the same public repo, <code className="bg-slate-100 px-1 rounded text-sm">github.com/nepalboy/site-agent</code> — public so any engineer can read the code. <code className="bg-slate-100 px-1 rounded text-sm">build-index.mjs</code> reads <code className="bg-slate-100 px-1 rounded text-sm">src/data/projects.ts</code> from nepaliboy (59 items); <code className="bg-slate-100 px-1 rounded text-sm">build-index-medicsec.mjs</code> reads <code className="bg-slate-100 px-1 rounded text-sm">src/data/content.ts</code> from medicsec (23 items). Each item carries title, description, tags, URL. GitHub Actions (daily cron <code className="bg-slate-100 px-1 rounded text-sm">17 9 * * *</code> UTC) rebuilds both and commits if changed, so a new article reaches the agent within a day, zero manual steps. The Worker caches each index 10 minutes.</p>
+                <p>Lesson: <strong>index URLs must match your router exactly.</strong> Medicsec uses HashRouter (<code className="bg-slate-100 px-1 rounded text-sm">/#/articles/...</code>); my first index didn't, and every medicsec agent link 404'd. Test agent links, not just page links.</p>
+                <h3 className="text-2xl font-bold mt-8 mb-4">The Worker: essentials</h3>
+                <p>You need a free Gemini key from Google AI Studio, a GitHub account, and a free Cloudflare account. Google may use free-tier prompts to improve its products — never send private data through it. Public website content is fine.</p>
+                <p>The Worker is plain JavaScript, no framework. Its configuration:</p>
+                <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto text-sm leading-relaxed my-4">{`# wrangler.toml
+name = "site-agent"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+INDEX_URL = "https://raw.githubusercontent.com/nepalboy/site-agent/main/public/index.json"
+INDEX_URL_MEDICSEC = "https://raw.githubusercontent.com/nepalboy/site-agent/main/public/index-medicsec.json"
+
+workers_dev = true`}</pre>
+                <p>That last line cost me time: without <code className="bg-slate-100 px-1 rounded text-sm">workers_dev = true</code>, Cloudflare deployed the Worker but gave it no URL — "No URLs enabled." If your Worker deploys and you cannot find its address, check this first.</p>
+                <p>Set the key as a secret, never in code:</p>
+                <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto text-sm leading-relaxed my-4">{`npx wrangler secret put GEMINI_API_KEY
+# paste the key at the prompt: ██████████`}</pre>
+                <p>I deployed by importing the GitHub repo in the Cloudflare dashboard and setting the encrypted secret there. Either way the key exists only in Cloudflare's secret store — not in the repo or websites, and a visitor's browser never sees it.</p>
+                <p>Inside the Worker, note the security controls, because they are the point: CORS locked to my four domain variants, question capped at 500 characters, answer grounded only in retrieved content, key only from the secret store.</p>
+                <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto text-sm leading-relaxed my-4">{`const MODEL = "gemini-3.5-flash-lite";
+const ALLOWED_ORIGINS = [
+  "https://www.nepaliboy.com",
+  "https://nepaliboy.com",
+  "https://www.medicsec.com",
+  "https://medicsec.com",
+];
+
+const SITES = {
+  nepaliboy: { indexVar: "INDEX_URL", persona: "You are Everest, Ravi Dhungel's Muse AI agent, answering on nepaliboy.com, his personal site." },
+  medicsec: { indexVar: "INDEX_URL_MEDICSEC", persona: "You are Everest, Ravi Dhungel's Muse AI agent, answering on medicsec.com, his medical-device cybersecurity and safety site. Be precise about FDA, eSTAR, ISO 14971, IEC 62304 terminology." },
+};`}</pre>
+                <p>One Worker serves both sites; the <code className="bg-slate-100 px-1 rounded text-sm">site</code> field in the request selects the index and persona. Scoring is deliberately simple and explainable — title match 5 points, tag match 3, body match 1, top 6 results:</p>
+                <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto text-sm leading-relaxed my-4">{`function score(item, terms) {
+  const title = item.title.toLowerCase();
+  const hay = \`\${title} \${item.description} \${item.tags.join(" ")}\`.toLowerCase();
+  let s = 0;
+  for (const t of terms) {
+    if (title.includes(t)) s += 5;
+    if (item.tags.some((tag) => tag.toLowerCase().includes(t))) s += 3;
+    if (hay.includes(t)) s += 1;
+  }
+  return s;
+}`}</pre>
+                <p>And the grounded prompt — the most important lines in the whole system:</p>
+                <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto text-sm leading-relaxed my-4">{`const prompt =
+  SITES[site].persona +
+  " Answer the visitor's question using ONLY the " +
+  "site content below. Be brief (2-4 sentences), friendly, and " +
+  "cite sources as [1], [2]. If the content does not answer it, " +
+  "say so honestly and suggest the closest link.\\n\\n" +
+  \`SITE CONTENT:\\n\${context}\\n\\nQUESTION: \${question}\`;`}</pre>
+                <p>The Gemini call is a plain HTTPS POST, key in a header from the secret — <code className="bg-slate-100 px-1 rounded text-sm">env.GEMINI_API_KEY</code> = <code className="bg-slate-100 px-1 rounded text-sm">██████████</code>. The Worker returns <code className="bg-slate-100 px-1 rounded text-sm">&#123; answer, results &#125;</code>; if Gemini is unavailable, deterministic links still return.</p>
+                <h3 className="text-2xl font-bold mt-8 mb-4">The panel, and verifying like an engineer</h3>
+                <p>Both sites are React + Vite + TypeScript. <code className="bg-slate-100 px-1 rounded text-sm">SiteSearch</code> renders only a purple Ask Everest badge in the navbar — my final decision was "we don't need search bar." Clicking opens a panel: avatar and agent info, input with placeholder "Ask Everest…", primer questions (on medicsec: "What eSTAR cybersecurity deliverables does FDA expect?"), then the AI answer, ranked blue underlined links with ↗, and deterministic results underneath.</p>
+                <p>Verify in a real browser: badge → eSTAR primer → blue eSTAR title → <code className="bg-slate-100 px-1 rounded text-sm">https://www.medicsec.com/#/articles/estar-cybersecurity-510k</code>, panel closed, article loaded. That caught the real bugs:</p>
+                <ul className="list-disc pl-6 mb-4 space-y-2"><li><strong>Blank homepage after deploy.</strong> <code className="bg-slate-100 px-1 rounded text-sm">index.html</code> referenced a JS bundle not in the deploy. Verify <code className="bg-slate-100 px-1 rounded text-sm">dist</code> asset hashes and the live bundle after pushing; "Published" is not verification.</li><li><strong>"Still not clicking."</strong> Titles styled like headings didn't look clickable; then the open panel covered the destination. Fixes: blue underlined titles with ↗, close panel on click. If a user says it's not clicking, believe them.</li><li><strong>Mobile overflow.</strong> Panel ran off small screens until pinned to the viewport under 768px, 8px margins, scrollable.</li></ul>
+                <h3 className="text-2xl font-bold mt-8 mb-4">Security: how I think about agents</h3>
+                <p><strong>Agent RBAC is administered by the platform owner — the agent manager — not by developers.</strong> Developers build workflows; if they also administer permissions, every workflow author becomes their own approver — a disaster. Ask Everest applies this at small scale: the model gets exactly one capability, answering from retrieved content with citations. It cannot browse, run code, or read files. Least privilege is the boundary you design on day one.</p>
+                <p>The other controls are in the code above: keys in secrets only (<code className="bg-slate-100 px-1 rounded text-sm">GEMINI_API_KEY=██████████</code>), CORS locked to my domains, 500-character cap, grounded citations, honest gaps, no sensitive data through free-tier prompts.</p>
+                <p>Keep the lanes separate: safety is about hazards, deterministic and probabilistic; cybersecurity is about malicious intent, which does not model probabilistically. An agent prompt-injected into misusing its tools is a cybersecurity problem that can create a safety hazard. Design so the worst case is boring — here, a wrong answer with a citation a visitor can check.</p>
+                <h3 className="text-2xl font-bold mt-8 mb-4">Briefly: the ThinkPad stock agents</h3>
+                <p>The same day, on a 2016 Lenovo ThinkPad T460s running Ubuntu (2-core i5, 4 GB RAM — enough, because the model runs in Google's cloud on the Gemini free tier), I built a second, smaller multi-agent system. Agent 1 is a Gemini agent with two tools, <code className="bg-slate-100 px-1 rounded text-sm">fetch_stock</code> and <code className="bg-slate-100 px-1 rounded text-sm">save_prices</code>; the model itself picks the top-10 US companies, calls the Yahoo Finance chart endpoint for each ticker, and writes <code className="bg-slate-100 px-1 rounded text-sm">data/prices.json</code>. Agent 2 reads that file, fetches 30 days of history per symbol itself, predicts the next trading day's close with a confidence percentage and one-line reasoning, and appends to <code className="bg-slate-100 px-1 rounded text-sm">data/predictions.json</code> with a timestamp, so over days you build a track record you can score. An orchestrator runs both every 10 minutes; Ctrl+C stops it. The contract between the agents is a file — no shared memory, no framework, no message bus. For a first system, a file contract you can open and inspect beats an abstraction you cannot.</p>
+                <p>The whole idea is one line of configuration:</p>
+                <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto text-sm leading-relaxed my-4">{`config=types.GenerateContentConfig(tools=[fetch_stock, save_prices])`}</pre>
+                <p>You hand the model Python functions; the SDK turns their signatures and docstrings into tool declarations; the model decides when to call them. Your docstrings are now an API contract for a model, so write them like one. Two lessons from that build: list the models your key can actually see before hard-coding one — my first model name 404'd, which at least proved the key worked — and free data sources die quietly (Stooq began requiring an API key, so version 2 switched to Yahoo Finance; tool errors return as data so the model can retry once and skip, instead of crashing). My Dec 31 run chose AAPL, MSFT, NVDA, GOOGL, AMZN, META, BRK.B, LLY, AVGO, TSLA, with honest coin-flip confidences around 52–55%. <strong>This is an educational exercise, not financial advice.</strong> A language model extrapolating 30 days of closes has no edge, and pretending otherwise would be dishonest engineering.</p>
+                <h3 className="text-2xl font-bold mt-8 mb-4">Troubleshooting</h3>
+                <div className="overflow-x-auto my-4"><table className="min-w-full border-collapse border border-slate-200 text-left text-sm"><thead><tr><th className="border border-slate-200 px-3 py-2 bg-slate-50">Symptom</th><th className="border border-slate-200 px-3 py-2 bg-slate-50">Cause</th><th className="border border-slate-200 px-3 py-2 bg-slate-50">Fix</th></tr></thead><tbody><tr><td className="border border-slate-200 px-3 py-2">404 on first Gemini call</td><td className="border border-slate-200 px-3 py-2">Model name doesn't exist for your key</td><td className="border border-slate-200 px-3 py-2">List models your key can see; use an exact name, e.g. <code className="bg-slate-100 px-1 rounded text-sm">gemini-3.5-flash-lite</code></td></tr><tr><td className="border border-slate-200 px-3 py-2">Worker deploys, no URL</td><td className="border border-slate-200 px-3 py-2"><code className="bg-slate-100 px-1 rounded text-sm">workers_dev</code> not enabled</td><td className="border border-slate-200 px-3 py-2">Add <code className="bg-slate-100 px-1 rounded text-sm">workers_dev = true</code> to <code className="bg-slate-100 px-1 rounded text-sm">wrangler.toml</code></td></tr><tr><td className="border border-slate-200 px-3 py-2">Agent links 404 on a HashRouter site</td><td className="border border-slate-200 px-3 py-2">Index URLs missing <code className="bg-slate-100 px-1 rounded text-sm">/#/</code></td><td className="border border-slate-200 px-3 py-2">Generate URLs in the router's exact form; test agent links</td></tr><tr><td className="border border-slate-200 px-3 py-2">Clicking a result "does nothing"</td><td className="border border-slate-200 px-3 py-2">Panel stays open covering destination</td><td className="border border-slate-200 px-3 py-2">Close panel on result click; style titles as real links</td></tr><tr><td className="border border-slate-200 px-3 py-2">Blank page after deploy</td><td className="border border-slate-200 px-3 py-2"><code className="bg-slate-100 px-1 rounded text-sm">index.html</code> references a bundle not in the deploy</td><td className="border border-slate-200 px-3 py-2">Verify <code className="bg-slate-100 px-1 rounded text-sm">dist</code> asset hashes; verify live bundle after push</td></tr></tbody></table></div>
+                <h3 className="text-2xl font-bold mt-8 mb-4">What I would do next</h3>
+                <p>Score the stock predictions against actual closes and publish the accuracy, even if 50%. Add a third agent only when the first two are measured. The grounded pattern — retrieve, cite, admit gaps — is what I would want wherever a confident wrong answer is worse than none.</p>
+                <p>In 2015 I could only propose the framework. In 2026 I built both systems in one day, on free tiers, on hardware from 2016, with an AI assistant doing the heavy lifting and me making the decisions. That division of labor is the real lesson. The agent proposes; the engineer disposes. Keep it that way.</p>
+            </>
+        )
+    },
     'ai-safety-challenges': {
         title: 'AI Safety Challenges for Medical Devices: Quality Management, Safety Assurance, and the Technical Limitations of Machine Learning',
         date: '15 Oct 2026',
