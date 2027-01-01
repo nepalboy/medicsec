@@ -1,5 +1,4 @@
 import React from 'react';
-import { Search, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { articles, printArticles, worksheetTemplates, estarTemplates } from '../data/content';
 import { features } from './FeatureGrid';
@@ -24,6 +23,16 @@ const POPULAR_SEARCHES = [
 ];
 
 const MAX_RESULTS = 8;
+
+const AI_ENDPOINT = 'https://site-agent.ravi-dhungel.workers.dev/ask';
+const AI_PRIMERS = [
+    'What eSTAR cybersecurity deliverables does FDA expect?',
+    'How do I generate an SBOM?',
+    'Threat model template for 510(k)',
+    'ISO 14971 and AI safety',
+    'Homomorphic encryption for medical data',
+];
+interface AiResult { title: string; description: string; url: string; }
 
 function buildIndex(): SearchItem[] {
     const items: SearchItem[] = [];
@@ -194,6 +203,9 @@ export const SiteSearch: React.FC<{ className?: string }> = ({ className = '' })
     const [query, setQuery] = React.useState('');
     const [isOpen, setIsOpen] = React.useState(false);
     const [activeIndex, setActiveIndex] = React.useState(0);
+    const [aiAnswer, setAiAnswer] = React.useState('');
+    const [aiResults, setAiResults] = React.useState<AiResult[]>([]);
+    const [aiLoading, setAiLoading] = React.useState(false);
     const rootRef = React.useRef<HTMLDivElement>(null);
     const inputRef = React.useRef<HTMLInputElement>(null);
     const listboxId = React.useId();
@@ -222,23 +234,27 @@ export const SiteSearch: React.FC<{ className?: string }> = ({ className = '' })
         }
     }
 
-    function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-        if (event.key === 'Escape') {
-            setIsOpen(false);
-            inputRef.current?.blur();
-        } else if (event.key === 'Enter') {
-            const target = results[activeIndex] ?? results[0];
-            if (target) {
-                event.preventDefault();
-                openResult(target);
-            }
-        } else if (event.key === 'ArrowDown' && results.length > 0) {
-            event.preventDefault();
-            setIsOpen(true);
-            setActiveIndex((index) => (index + 1) % results.length);
-        } else if (event.key === 'ArrowUp' && results.length > 0) {
-            event.preventDefault();
-            setActiveIndex((index) => (index - 1 + results.length) % results.length);
+    async function askAi(primer?: string) {
+        const question = (primer ?? query).trim();
+        if (!question || aiLoading) return;
+        if (primer) setQuery(primer);
+        setIsOpen(true);
+        setAiLoading(true);
+        setAiAnswer('');
+        setAiResults([]);
+        try {
+            const res = await fetch(AI_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question, site: 'medicsec' }),
+            });
+            const data = await res.json();
+            setAiAnswer(data.answer || data.error || 'No answer right now.');
+            setAiResults(data.results || []);
+        } catch {
+            setAiAnswer('The AI search agent is unavailable right now.');
+        } finally {
+            setAiLoading(false);
         }
     }
 
@@ -266,47 +282,84 @@ export const SiteSearch: React.FC<{ className?: string }> = ({ className = '' })
 
     return (
         <div ref={rootRef} className={`relative self-center ${className}`}>
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-            <input
-                ref={inputRef}
-                type="search"
-                value={query}
-                placeholder="Search eSTAR, SBOM, threat model…"
-                aria-label="Search MedicSec.com"
-                role="combobox"
-                aria-expanded={isOpen}
-                aria-controls={listboxId}
-                aria-activedescendant={
-                    isOpen && results[activeIndex] ? `${listboxId}-option-${activeIndex}` : undefined
-                }
-                autoComplete="off"
-                onChange={(event) => {
-                    setQuery(event.target.value);
-                    setActiveIndex(0);
-                    setIsOpen(true);
-                }}
-                onFocus={() => setIsOpen(true)}
-                onKeyDown={handleKeyDown}
-                className="w-full rounded-full bg-white py-2 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm outline-none ring-blue-300 focus:ring-2 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {hasQuery && (
-                <button
-                    type="button"
-                    aria-label="Clear search"
-                    onClick={() => {
-                        setQuery('');
-                        setActiveIndex(0);
-                        setIsOpen(true);
-                        inputRef.current?.focus();
-                    }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"
-                >
-                    <X size={16} />
-                </button>
-            )}
+            <button
+                type="button"
+                onClick={() => { setIsOpen(true); setTimeout(() => inputRef.current?.focus(), 50); }}
+                aria-label="Ask Everest, Ravi's Muse AI agent"
+                title="Ask Everest — Ravi's Muse AI agent"
+                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-violet-600 text-white font-bold text-sm pl-1 pr-3 py-1 shadow hover:opacity-90 transition-opacity whitespace-nowrap"
+            >
+                <img src="/everest-avatar.jpg" alt="" className="w-9 h-9 rounded-full object-cover border-2 border-white" />
+                <span>Ask Everest</span>
+            </button>
 
             {isOpen && (
-                <div className="absolute left-0 right-0 top-full mt-2 z-50 max-h-[70vh] overflow-y-auto rounded-2xl bg-white shadow-xl ring-1 ring-slate-200 text-left">
+                <div className="absolute right-0 top-full mt-2 z-50 w-[min(92vw,440px)] max-h-[75vh] overflow-y-auto rounded-2xl bg-white shadow-xl ring-1 ring-slate-200 text-left text-slate-900">
+                    <div className="p-4 bg-gradient-to-br from-blue-50 to-violet-50 rounded-t-2xl">
+                        <div className="flex items-center gap-3 mb-3">
+                            <img src="/everest-avatar.jpg" alt="Everest, Ravi's Muse AI agent" className="w-11 h-11 rounded-full object-cover border-2 border-violet-500" />
+                            <div>
+                                <div className="font-bold text-slate-900">Ask Everest</div>
+                                <div className="text-xs text-slate-600">Ravi's Muse AI agent · answers from MedicSec content</div>
+                            </div>
+                        </div>
+                        <input
+                            ref={inputRef}
+                            type="search"
+                            value={query}
+                            placeholder="Ask Everest…"
+                            aria-label="Ask Everest about MedicSec"
+                            autoComplete="off"
+                            onChange={(event) => {
+                                setQuery(event.target.value);
+                                setAiAnswer('');
+                                setAiResults([]);
+                                setActiveIndex(0);
+                            }}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') { event.preventDefault(); askAi(); }
+                                if (event.key === 'Escape') setIsOpen(false);
+                            }}
+                            className="w-full rounded-full bg-white py-2 px-4 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm outline-none ring-1 ring-slate-300 focus:ring-2 focus:ring-violet-400 [&::-webkit-search-cancel-button]:hidden"
+                        />
+                        <div className="flex flex-wrap gap-2 mt-3">
+                            {AI_PRIMERS.map((primer) => (
+                                <button
+                                    key={primer}
+                                    type="button"
+                                    disabled={aiLoading}
+                                    onClick={() => askAi(primer)}
+                                    className="px-3 py-1 rounded-full bg-white text-slate-800 border border-slate-300 text-sm font-medium hover:bg-violet-50 hover:border-violet-400 transition-colors text-left"
+                                >
+                                    {primer}
+                                </button>
+                            ))}
+                        </div>
+                        <button
+                            type="button"
+                            disabled={aiLoading || !hasQuery}
+                            onClick={() => askAi()}
+                            className="w-full mt-3 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white font-bold py-2.5 disabled:opacity-50"
+                        >
+                            {aiLoading ? 'Asking Everest…' : hasQuery ? `Ask AI: “${query.trim()}”` : 'Type a question, then Ask AI'}
+                        </button>
+                        {aiAnswer && (
+                            <p className="mt-3 text-[15px] leading-relaxed text-slate-900 whitespace-pre-wrap">{aiAnswer}</p>
+                        )}
+                        {aiResults.length > 0 && (
+                            <ul className="mt-2">
+                                {aiResults.map((item) => (
+                                    <li key={item.url}>
+                                        <a href={item.url} className="block py-2 border-t border-slate-200">
+                                            <span className="block font-semibold text-slate-900">{item.title}</span>
+                                            <span className="block text-sm text-slate-600 mt-0.5 line-clamp-2">{item.description}</span>
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+
                     {hasQuery && results.length > 0 && (
                         <ul role="listbox" id={listboxId} className="py-2">
                             {results.map((item, index) => (
@@ -332,15 +385,6 @@ export const SiteSearch: React.FC<{ className?: string }> = ({ className = '' })
                                 </li>
                             ))}
                         </ul>
-                    )}
-
-                    {hasQuery && results.length === 0 && (
-                        <div className="px-4 py-4">
-                            <p className="text-sm text-slate-600">
-                                No results for “{query.trim()}”. Try one of these:
-                            </p>
-                            {popularChips}
-                        </div>
                     )}
 
                     {!hasQuery && (

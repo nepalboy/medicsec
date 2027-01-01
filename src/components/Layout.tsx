@@ -22,7 +22,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                             <Link to="/" className="font-bold text-2xl tracking-tight text-white">MedicSec</Link>
                         </div>
 
-                        <SiteSearch className="hidden lg:block flex-1 max-w-md mx-6 self-center" />
+                        <SiteSearch className="hidden lg:block mx-6 self-center" />
 
                         {/* Desktop Menu */}
                         <div className="hidden md:flex items-center space-x-8">
