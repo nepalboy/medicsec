@@ -294,7 +294,7 @@ export const SiteSearch: React.FC<{ className?: string }> = ({ className = '' })
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 top-full mt-2 z-50 w-[min(92vw,440px)] max-h-[75vh] overflow-y-auto rounded-2xl bg-white shadow-xl ring-1 ring-slate-200 text-left text-slate-900">
+                <div className="fixed left-2 right-2 top-20 lg:absolute lg:left-auto lg:right-0 lg:top-full mt-2 z-50 lg:w-[440px] max-h-[75vh] overflow-y-auto rounded-2xl bg-white shadow-xl ring-1 ring-slate-200 text-left text-slate-900">
                     <div className="p-4 bg-gradient-to-br from-blue-50 to-violet-50 rounded-t-2xl">
                         <div className="flex items-center gap-3 mb-3">
                             <img src="/everest-avatar.jpg" alt="Everest, Ravi's Muse AI agent" className="w-11 h-11 rounded-full object-cover border-2 border-violet-500" />
